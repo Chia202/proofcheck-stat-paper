@@ -79,4 +79,4 @@ Within Passes 0-2, workflow.md uses paper-specific "Phases" for dependency-order
 - When in doubt about a proof step, consult the 19 common failure patterns in `guideline.md` §19.
 - Before starting any checking, ensure CHECK_PLAN.md and EXECUTION_ORDER.md exist (generated via bootstrap or manually).
 - For multi-session checks, use `templates/PROGRESS.md` to track progress between sessions.
-- Requirements: LaTeX source of the paper, git (for version-tracking check outputs).
+- Requirements: LaTeX source of the paper, git (for version-tracking toolkit changes). Paper check outputs in `papers/` stay local and are not committed.

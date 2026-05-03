@@ -77,4 +77,4 @@ A step-by-step walkthrough using the CBARA paper. Shows what every file looks li
 
 - Claude Code (or similar coding agent with file read/write)
 - LaTeX source of the paper
-- Git (for version-tracking check outputs)
+- Git (for version-tracking toolkit changes)
