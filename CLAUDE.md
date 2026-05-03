@@ -13,7 +13,9 @@ papers/<paper-name>/
     01_index/                     # Theorem inventory, cross-ref audit, equation index
     02_ledgers/                   # Notation, assumption, constants ledgers
     03_dependencies/              # Dependency graph
-    04_local_checks/              # Per-section proof-unit checks
+    04_local_checks/              # One file per proof unit, organized by appendix section
+        section_A/                #   e.g. A1_definition.md, A2_lemma_x.md
+        section_B/                #   e.g. B1_theorem_y.md
     05_adversarial/               # Hidden assumptions, counterexamples
     06_reports/                   # Issue log, FINAL_REPORT.md, PROGRESS.md
 ```
@@ -31,14 +33,16 @@ All outputs go in `papers/<paper-name>/audit/`. Never modify toolkit files at ro
 
 ## How It Works: Pass 0-5
 
-| Pass | Name | What happens | Key artifacts |
+Proof checking proceeds in six passes, ordered from cheapest-to-fix to most expensive:
+
+| Pass | Name | What happens | Why this order |
 |---|---|---|---|
-| 0 | Indexing | Extract all theorems/lemmas/definitions, cross-ref audit, notation ledger | `01_index/`, `02_ledgers/` |
-| 1 | Critical Path | Check main-chain lemmas in dependency order, find blockers early | `04_local_checks/` (critical units) |
-| 2 | Support Lemmas | Check remaining proof units, constants ledger, event ledger | `04_local_checks/` (remaining units) |
-| 3 | Global Consistency | Notation drift, assumption propagation, circularity, theorem assembly | `03_dependencies/`, updated ledgers |
-| 4 | Adversarial Review | Counterexamples, boundary cases, hidden assumptions, external theorem misuse | `05_adversarial/` |
-| 5 | Final Report | Synthesize everything: verified, conditional, open issues, verdict | `06_reports/FINAL_REPORT.md` |
+| 0 | Indexing | Extract all theorems/lemmas/definitions, cross-ref audit, notation ledger | Catch broken refs and missing definitions before spending time on proofs |
+| 1 | Critical Path | Check main-chain lemmas in dependency order, find blockers early | If a foundation lemma is wrong, everything above it collapses — find out now |
+| 2 | Support Lemmas | Check remaining proof units, constants ledger, event ledger | Fill gaps after backbone confirmed; these are independent and can run parallel |
+| 3 | Global Consistency | Notation drift, assumption propagation, circularity, theorem assembly | Local proofs can all pass but fail together — cross-sectional bugs are invisible to per-unit checks |
+| 4 | Adversarial Review | Counterexamples, boundary cases, hidden assumptions, external theorem misuse | Authors check the happy path; reviewer checks where it breaks |
+| 5 | Final Report | Synthesize everything: verified, conditional, open issues, verdict | Forces an honest audit of what was actually checked vs assumed |
 
 Within Passes 0-2, workflow.md uses paper-specific "Phases" for dependency-ordered execution batching. Passes 3-5 are cross-cutting (same for every paper). See guideline.md §5 for the detailed Stage-to-Pass mapping.
 
@@ -62,6 +66,7 @@ Within Passes 0-2, workflow.md uses paper-specific "Phases" for dependency-order
 
 - Evidence first: cite exact line numbers and equation labels
 - Small proof units: one lemma/theorem per agent invocation
+- One check file per proof unit: never aggregate multiple lemmas into one audit file — use `04_local_checks/section_X/X{seq}_{name}.md` per guideline.md §11.0
 - No silent repairs: if a fix is needed, state it separately
 - Conditionally verified: mark as such if upstream dependencies are unchecked
 - Be honest about unchecked scope in the final report

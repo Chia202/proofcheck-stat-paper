@@ -419,6 +419,36 @@ Mark circular dependencies as high severity unless they are purely expository an
 
 Local proof checking is the core activity. Work one proof unit at a time.
 
+### 11.0 Output Structure — One File Per Unit
+
+Each proof unit gets its own check file. Do not aggregate multiple units into one file — aggregation hides which units were checked, prevents parallel review, and makes it impossible to track per-unit status.
+
+Organize files by appendix section:
+
+```
+04_local_checks/
+  section_A_notation/            # One directory per appendix section
+    A1_definition_1.md           # One file per proof unit
+    A2_definition_2.md
+  section_B_main_theorems/
+    B1_theorem_1.md
+    B2_theorem_2.md
+  section_C_lemma_group/
+    C1_lemma_transition.md
+    C2_lemma_drift.md
+```
+
+File naming convention: `{section_letter}{sequence}_{descriptive_name}.md`. The directory name matches the appendix section; the file name identifies the specific unit.
+
+Each file follows the same template:
+1. **Faithful Restatement** — the claim, all assumptions used, all definitions invoked
+2. **Step-by-Step Verification** — each step with paper text, claimed reason, verification, and verdict
+3. **Edge Case and Condition Analysis** — boundary values, hidden assumptions, domain restrictions
+4. **Dependency Table** — what this unit depends on and whether those dependencies are verified
+5. **Summary** — overall verdict and confidence level
+
+For a large proof unit (>300 lines or >15 steps), split it into sub-units with separate files (e.g., `C3a_small_set_sketch.md`, `C3b_small_set_formal.md`).
+
 ### 11.1 Local Proof Unit Checklist
 
 For each proof unit:
@@ -621,6 +651,23 @@ For each proof unit, assign one status:
 - Conditionally verified.
 - Unclear.
 - Gap found.
+
+### 14.4 Issue Tracking — Single Source of Truth
+
+Issues must be tracked consistently across all audit files. The rule is:
+
+1. **`ISSUE_LOG.md` is canonical.** Every issue gets a unique ID (`I-01`, `I-02`, ...) with severity, location, description, and status. This is the only place that defines what issues exist.
+
+2. **Local check files reference issues by ID.** When a check file finds a problem, it writes the finding in the check file and records the ID. Never describe the same issue independently in two check files without using the same ID.
+
+3. **`FINAL_REPORT.md` imports from `ISSUE_LOG.md`.** The issue summary table in the final report is derived from `ISSUE_LOG.md`, not written independently.
+
+4. **Run `scripts/issues.sh` at the end of Pass 5.** This script cross-references all three sources and reports:
+   - Issues in `ISSUE_LOG.md` that are never referenced in any local check file
+   - Issues found in local check files that are missing from `ISSUE_LOG.md`
+   - Severity count mismatches between `ISSUE_LOG.md` and `FINAL_REPORT.md`
+
+If the script reports errors, fix them before finalizing the report. This guarantees that issue counts and severities are consistent everywhere.
 - Incorrect.
 - Not checked.
 
@@ -1068,7 +1115,31 @@ Rules:
 
 A long appendix should be checked in passes, not linearly once. Passes 0-2 subsume Stages 1-6 of the full workflow; Passes 3-5 correspond to Stages 7-9. Within Passes 0-2, workflow.md uses paper-specific "Phases" for dependency-ordered execution batching.
 
+### Why passes must be in this order
+
+The pass structure is not arbitrary — it's designed to **fail fast on cheap checks** before investing effort in expensive ones:
+
+1. **Pass 0 catches free problems.** Broken cross-references, missing definitions, and notation conflicts are detectable by grep. You'd rather find these in 30 seconds than after 3 hours of checking a proof that uses a mislabeled equation.
+
+2. **Pass 1 catches structural problems.** If the drift condition lemma is wrong, every theorem built on it (boundedness, LLN, CLT) collapses. Checking the critical path first prevents wasting time on downstream proofs that depend on a broken foundation.
+
+3. **Pass 2 fills gaps.** After the backbone is confirmed, the remaining lemmas can be checked in any order — they're independent of each other.
+
+4. **Pass 3 catches integration problems.** Local checks can all pass individually but fail together. A norm might be ℓ₂ in Section D but ℓ₁ in Section H. An assumption might be invoked in a proof but only stated three sections earlier with a subtly different condition. These cross-sectional bugs are invisible to per-unit checks.
+
+5. **Pass 4 catches happy-path thinking.** Authors (and agents doing Pass 1-2) naturally check that the proof works when everything goes right. Pass 4 explicitly asks: what if ‖Λ‖ = 0? What if θ is on the boundary of Θ? What if the small set condition fails because φ is discrete?
+
+6. **Pass 5 forces a honest audit.** The final report must separate what was actually checked from what was assumed, mark conditional results explicitly, and give a clear verdict.
+
+Skipping passes produces predictable failure modes:
+- Skip Pass 0 → waste time re-deriving notation, miss broken refs
+- Skip Pass 1 → check support lemmas that depend on a false critical lemma
+- Skip Pass 3 → miss notation drift that invalidates cross-section theorem application
+- Skip Pass 4 → miss boundary cases that break the proof in edge regimes
+
 ### Pass 0: Indexing (Map the Terrain)
+
+**Why first:** You can't check what you can't find. This is the cheapest pass — mostly grep and pattern matching. Broken refs, missing labels, and undefined notation found here save hours later.
 
 Goal:
 
@@ -1087,6 +1158,8 @@ Do not spend too much time proving details in this pass.
 
 ### Pass 1: Check Critical Path
 
+**Why second:** If the drift condition or the transition kernel lemma is wrong, everything downstream is suspect. Checking the longest dependency chain first finds structural errors before you invest in support lemmas.
+
 Goal:
 
 - Check the chain leading to the main theorem.
@@ -1101,6 +1174,8 @@ Artifacts:
 
 ### Pass 2: Check Support Lemmas
 
+**Why third:** After the backbone is confirmed, remaining lemmas are independent of each other — they can be checked in parallel. These are typically technical bounds, Hölder continuity verifications, and explicit formula derivations.
+
 Goal:
 
 - Verify technical lemmas that support the critical path.
@@ -1113,6 +1188,8 @@ Artifacts:
 - Event ledger.
 
 ### Pass 3: Global Consistency
+
+**Why fourth:** Per-unit checks are local — they verify Lemma X using the notation and assumptions stated in its own section. Pass 3 checks whether Lemma X in Section D and Theorem Y in Section B agree on what ‖·‖ means, whether an assumption stated in Section 2 actually reaches the appendix proof that needs it, and whether any proof accidentally cites a result that transitively depends on itself.
 
 Goal:
 
@@ -1129,6 +1206,8 @@ Artifacts:
 
 ### Pass 4: Adversarial Review
 
+**Why fifth:** Passes 1-3 check that the proof works as written. Pass 4 checks that it doesn't break in ways the author didn't consider. This requires a different mindset — you're not verifying steps, you're searching for counterexamples, stress-testing boundary cases, and asking "what hidden assumption makes this step true?"
+
 Goal:
 
 - Try to break the proof.
@@ -1142,6 +1221,8 @@ Artifacts:
 
 ### Pass 5: Final Report
 
+**Why last:** All previous passes produce raw findings — verified units, issues, conditionals. Pass 5 synthesizes them into a single coherent judgment. This is also where you confront what you didn't check and make that explicit.
+
 Goal:
 
 - State what is verified, what is conditional, and what remains unresolved.
@@ -1149,6 +1230,8 @@ Goal:
 Artifacts:
 
 - Final proof-check report.
+
+**Consistency check:** Before finalizing, run `scripts/issues.sh papers/<paper-name>` to verify that ISSUE_LOG.md, local check files, and FINAL_REPORT.md all agree on issue IDs, counts, and severities. Fix any discrepancies before declaring Pass 5 complete.
 
 ## 18. Prioritization Strategy
 

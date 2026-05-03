@@ -103,7 +103,7 @@ CHECK_PLAN.md:
 EXECUTION_ORDER.md:
   # [Paper] — Execution Order & Parallelism
   ## Dependency Map (ASCII DAG)
-  ## Phase Plan (table: ID | Unit | Lines | Content | Depends On)
+  ## Phase Plan (table: ID | Unit | Appendix Section | Lines | Content | Depends On)
   ## Parallelism Summary (table: Phase | Parallel | Gate)
   ## Batch Execution (session plan)
 
@@ -113,6 +113,8 @@ EXECUTION_ORDER.md:
 - Do NOT check proofs — terrain mapping only
 - Mark all units "Unchecked"
 - Highlight the key innovation prominently in A.1
+- In the Phase Plan, include an "Appendix Section" column (e.g., "D", "H") so each unit maps to the right `04_local_checks/section_X/` directory
+- Group units by appendix section within each phase — units in the same section and same phase can share a dependency gate
 ```
 
 ---
