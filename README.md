@@ -2,6 +2,8 @@
 
 A toolkit for systematically checking the proofs in statistics / ML-theory paper appendices using coding agents (Claude Code, Codex, etc.).
 
+**Authors:** Wei Ma
+
 ## Directory
 
 ```
@@ -78,3 +80,7 @@ A step-by-step walkthrough using the CBARA paper. Shows what every file looks li
 - Claude Code (or similar coding agent with file read/write)
 - LaTeX source of the paper
 - Git (for version-tracking toolkit changes)
+
+## Notes
+
+Tested with Claude Code using deepseek-v4-pro at maximum effort. Results may vary with other models or effort settings.
